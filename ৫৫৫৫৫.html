@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Control Panel - Premium</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --primary: #0081c9;
+            --accent: #ff4081;
+            --bg: #f0f2f5;
+            --success: #27ae60;
+            --danger: #e74c3c;
+        }
+
+        body {
+            background: linear-gradient(135deg, #fce4ec 0%, #e1f5fe 100%);
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .admin-container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        h1 { text-align: center; color: var(--primary); margin-bottom: 30px; font-size: 26px; font-weight: bold; }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: var(--primary);
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .form-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        input, select, textarea {
+            flex: 1;
+            min-width: 180px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        textarea { min-width: 100%; height: 80px; resize: vertical; }
+
+        .btn-save {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-save:hover { background: #219150; transform: translateY(-2px); }
+
+        .data-list {
+            margin-top: 20px;
+            width: 100%;
+            border-collapse: collapse;
+            background: #fafafa;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .data-list th {
+            background: #eee;
+            padding: 15px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .data-list td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .preview-img { 
+            width: 45px; 
+            height: 45px; 
+            object-fit: contain; 
+            background: #fff;
+            border-radius: 8px; 
+            border: 1px solid #ddd; 
+        }
+
+        .plus-icon { color: var(--success); cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="admin-container">
+    <h1><i class="fa-solid fa-screwdriver-wrench"></i> প্রিমিয়াম কন্ট্রোল প্যানেল</h1>
+
+    <!-- জেনারেল সেটিংস -->
+    <div class="card">
+        <h3><span><i class="fa-solid fa-gear"></i> জেনারেল সেটিংস</span></h3>
+        <div class="form-group">
+            <input type="text" id="yt-link" placeholder="ইউটিউব লিংক">
+            <input type="text" id="wa-link" placeholder="হোয়াটসঅ্যাপ লিংক">
+            <input type="text" id="app-name" placeholder="অ্যাপের নাম (Header)">
+            <input type="text" id="app-logo" placeholder="অ্যাপ লোগো URL">
+            <button class="btn-save" onclick="saveSettings()">সেভ সেটিংস</button>
+        </div>
+    </div>
+
+    <!-- এডমিন প্রোফাইল -->
+    <div class="card">
+        <h3><span><i class="fa-solid fa-user-tie"></i> এডমিন প্রোফাইল</span></h3>
+        <div class="form-group">
+            <input type="text" id="admin-name" placeholder="এডমিনের নাম">
+            <input type="text" id="admin-phone" placeholder="এডমিন ফোন নাম্বার">
+            <input type="text" id="admin-img" placeholder="এডমিন ছবির লিংক">
+            <button class="btn-save" onclick="updateProfile()">প্রোফাইল আপডেট</button>
+        </div>
+    </div>
+
+    <!-- ব্যানার ম্যানেজমেন্ট -->
+    <div class="card">
+        <h3><span><i class="fa-solid fa-image"></i> স্লাইডার ব্যানার</span></h3>
+        <div class="form-group">
+            <input type="text" id="banner-url" placeholder="ব্যানার ছবির লিঙ্ক">
+            <select id="banner-pos">
+                <option value="top">উপরে (Top Slider)</option>
+                <option value="bottom">নিচে (Bottom Banner)</option>
+            </select>
+            <button class="btn-save" onclick="pushData('banners', {url: val('banner-url'), pos: val('banner-pos')})">এড করুন</button>
+        </div>
+        <table class="data-list" id="banner-table">
+            <thead><tr><th>প্রিভিউ</th><th>অবস্থান</th><th>অ্যাকশন</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- ১. আইকন গ্রিড ম্যানেজমেন্ট (একই স্টাইল) -->
+    <div class="card">
+        <h3><span><i class="fa-solid fa-th"></i> আইকন গ্রিড ম্যানেজমেন্ট</span> <i class="fa-solid fa-circle-plus plus-icon"></i></h3>
+        <div class="form-group">
+            <input type="text" id="icon-name" placeholder="আইকনের নাম">
+            <input type="text" id="icon-img" placeholder="আইকন ছবির লিঙ্ক">
+            <input type="text" id="icon-link" placeholder="লিংক/অ্যাকশন">
+            <button class="btn-save" onclick="pushData('icons', {name: val('icon-name'), img: val('icon-img'), link: val('icon-link')})">আইকন যোগ করুন</button>
+        </div>
+        <table class="data-list" id="icon-table">
+            <thead><tr><th>নাম</th><th>আইকন</th><th>লিংক</th><th>অ্যাকশন</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- ২. অফার ও স্পেশাল নোটিশ (আইকন গ্রিড স্টাইলে) -->
+    <div class="card">
+        <h3><span><i class="fa-solid fa-gift"></i> অফার ও স্পেশাল নোটিশ (গ্রিড)</span> <i class="fa-solid fa-circle-plus plus-icon"></i></h3>
+        <div class="form-group">
+            <input type="text" id="card-title" placeholder="অফারের নাম/টাইটেল">
+            <input type="text" id="card-img" placeholder="অফার ছবির লিঙ্ক">
+            <textarea id="card-desc" placeholder="অফার বা নোটিশের বিস্তারিত তথ্য লিখুন..."></textarea>
+            <button class="btn-save" onclick="pushData('offer_cards', {title: val('card-title'), img: val('card-img'), desc: val('card-desc')})">অফার যোগ করুন</button>
+        </div>
+        <table class="data-list" id="card-table">
+            <thead><tr><th>অফারের নাম</th><th>ছবি</th><th>বিস্তারিত তথ্য</th><th>অ্যাকশন</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- সাধারণ নোটিশ বোর্ড -->
+    <div class="card">
+        <h3><span><i class="fa-solid fa-bullhorn"></i> সাধারণ নোটিশ বোর্ড</span></h3>
+        <div class="form-group">
+            <input type="text" id="notice-text" placeholder="চলমান নোটিশ লিখুন...">
+            <button class="btn-save" onclick="pushData('notices', {text: val('notice-text')})">পাবলিশ</button>
+        </div>
+        <table class="data-list" id="notice-table">
+            <thead><tr><th>নোটিশ</th><th>অ্যাকশন</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Firebase Config
+    const firebaseConfig = {
+        apiKey: "AIzaSyDyIp3xMRDuAAyWQAM4lEOMdb-Rj36ddtw",
+        databaseURL: "https://the-islamic-telecom-d1b8f-default-rtdb.firebaseio.com",
+        projectId: "the-islamic-telecom-d1b8f",
+        storageBucket: "the-islamic-telecom-d1b8f.firebasestorage.app"
+    };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const val = (id) => document.getElementById(id).value;
+
+    // ডাটা রিলোড প্রতিরোধ (পুরানো তথ্য ধরে রাখা)
+    function loadExistingSettings() {
+        db.ref('settings').once('value', snap => {
+            const data = snap.val();
+            if(data) {
+                document.getElementById('yt-link').value = data.youtube || '';
+                document.getElementById('wa-link').value = data.whatsapp || '';
+                document.getElementById('app-name').value = data.appName || '';
+                document.getElementById('app-logo').value = data.appLogo || '';
+            }
+        });
+
+        db.ref('admin_profile').once('value', snap => {
+            const data = snap.val();
+            if(data) {
+                document.getElementById('admin-name').value = data.name || '';
+                document.getElementById('admin-phone').value = data.phone || '';
+                document.getElementById('admin-img').value = data.img || '';
+            }
+        });
+    }
+
+    function saveSettings() {
+        db.ref('settings').set({
+            youtube: val('yt-link'),
+            whatsapp: val('wa-link'),
+            appName: val('app-name'),
+            appLogo: val('app-logo')
+        }).then(() => alert("সেটিংস সফলভাবে সংরক্ষিত!"));
+    }
+
+    function updateProfile() {
+        db.ref('admin_profile').set({
+            name: val('admin-name'),
+            phone: val('admin-phone'),
+            img: val('admin-img')
+        }).then(() => alert("প্রোফাইল আপডেট হয়েছে!"));
+    }
+
+    function pushData(path, data) {
+        if(!Object.values(data)[0]) { alert("সবগুলো ঘর পূরণ করুন!"); return; }
+        db.ref(path).push(data).then(() => {
+            // ইনপুট ক্লিয়ার করা
+            if(path === 'notices') document.getElementById('notice-text').value = '';
+            if(path === 'banners') document.getElementById('banner-url').value = '';
+            if(path === 'icons') {
+                document.getElementById('icon-name').value = '';
+                document.getElementById('icon-img').value = '';
+                document.getElementById('icon-link').value = '';
+            }
+            if(path === 'offer_cards') {
+                document.getElementById('card-title').value = '';
+                document.getElementById('card-img').value = '';
+                document.getElementById('card-desc').value = '';
+            }
+        });
+    }
+
+    function deleteData(path, id) {
+        if(confirm("আপনি কি এটি ডিলিট করতে চান?")) {
+            db.ref(path + '/' + id).remove();
+        }
+    }
+
+    // টেবিল ডাটা লোড
+    function loadTable(path, tableId, type) {
+        db.ref(path).on('value', snap => {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            tbody.innerHTML = '';
+            snap.forEach(child => {
+                const item = child.val();
+                let row = `<tr>`;
+                if(type === 'banner') row += `<td><img src="${item.url}" class="preview-img"></td><td>${item.pos === 'top' ? 'উপরে' : 'নিচে'}</td>`;
+                if(type === 'icon') row += `<td><b>${item.name}</b></td><td><img src="${item.img}" class="preview-img"></td><td>${item.link}</td>`;
+                if(type === 'notice') row += `<td>${item.text}</td>`;
+                if(type === 'card') row += `<td><b>${item.title}</b></td><td><img src="${item.img}" class="preview-img"></td><td>${item.desc}</td>`;
+                
+                row += `<td><button class="btn-delete" onclick="deleteData('${path}', '${child.key}')"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                tbody.innerHTML += row;
+            });
+        });
+    }
+
+    // শুরুতে কল করা ফাংশনগুলো
+    loadExistingSettings();
+    loadTable('banners', 'banner-table', 'banner');
+    loadTable('icons', 'icon-table', 'icon');
+    loadTable('notices', 'notice-table', 'notice');
+    loadTable('offer_cards', 'card-table', 'card');
+</script>
+
+</body>
+</html>
